@@ -1,0 +1,913 @@
+/* =========================
+   VARIÁVEIS - TEMA CLARO
+========================= */
+
+:root {
+    font-family: Inter, Arial, sans-serif;
+
+    --background: #ffffff;
+    --surface: #ffffff;
+    --surface-hover: #f5f5f5;
+    --surface-secondary: #f7f7f8;
+
+    --text: #252525;
+    --text-secondary: #777777;
+
+    --border: #e5e5e5;
+
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+
+    --danger: #ef4444;
+    --progress: #2563eb;
+
+    --shadow: rgba(0, 0, 0, 0.08);
+
+    color-scheme: light;
+}
+
+/* =========================
+   TEMA ESCURO
+========================= */
+
+:root[data-theme="dark"] {
+    --background: #191919;
+    --surface: #222222;
+    --surface-hover: #2d2d2d;
+    --surface-secondary: #262626;
+
+    --text: #eeeeee;
+    --text-secondary: #a3a3a3;
+
+    --border: #363636;
+
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+
+    --danger: #f87171;
+    --progress: #3b82f6;
+
+    --shadow: rgba(0, 0, 0, 0.3);
+
+    color-scheme: dark;
+}
+
+/* =========================
+   RESET
+========================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--text);
+    font-size: 14px;
+}
+
+button,
+input,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+input,
+textarea {
+    color: var(--text);
+}
+
+button,
+input,
+textarea {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button {
+    transition: background 0.15s;
+}
+
+#root {
+    width: 100%;
+    min-height: 100vh;
+}
+
+/* =========================
+   APLICAÇÃO
+========================= */
+
+.app {
+    width: 100%;
+    min-height: 100vh;
+}
+
+/* =========================
+   HEADER
+========================= */
+
+.header {
+    height: 54px;
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 24px;
+
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+}
+
+.logo svg {
+    color: var(--primary);
+}
+
+/* =========================
+   CONTAINER PRINCIPAL
+========================= */
+
+.container {
+    width: 100%;
+    max-width: none;
+
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.breadcrumb {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 18px;
+}
+
+.page-emoji {
+    font-size: 36px;
+    margin-bottom: 8px;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.page-header h1 {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.description {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+/* =========================
+   BOTÕES
+========================= */
+
+.primary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    background: var(--primary);
+    color: #ffffff;
+
+    border: none;
+    border-radius: 5px;
+
+    padding: 8px 12px;
+
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.primary-button:hover:not(:disabled) {
+    background: var(--primary-hover);
+}
+
+.secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    padding: 8px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 5px;
+
+    background: var(--surface);
+    color: var(--text);
+
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.secondary-button:hover {
+    background: var(--surface-hover);
+}
+
+.icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 26px;
+    height: 26px;
+
+    background: transparent;
+    color: var(--text-secondary);
+
+    border: none;
+    border-radius: 4px;
+}
+
+.icon-button:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.icon-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+.icon-button.delete:hover {
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.08);
+}
+
+/* =========================
+   PROGRESSO GERAL
+========================= */
+
+.progress-card {
+    padding: 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 7px;
+
+    background: var(--surface);
+
+    margin-bottom: 8px;
+}
+
+.progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.progress-track {
+    width: 100%;
+    height: 6px;
+
+    border-radius: 10px;
+    background: var(--border);
+
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--progress);
+    border-radius: 10px;
+    transition: width 0.25s ease;
+}
+
+.progress-card small {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.save-status {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+}
+
+/* =========================
+   TOOLBAR
+========================= */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-bottom: 14px;
+}
+
+.search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    flex: 1;
+    min-width: 0;
+
+    padding: 7px 10px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+
+    color: var(--text-secondary);
+}
+
+.search svg {
+    flex-shrink: 0;
+}
+
+.search input {
+    width: 100%;
+    min-width: 0;
+
+    background: transparent;
+    border: none;
+    outline: none;
+
+    font-size: 13px;
+}
+
+.search input::placeholder {
+    color: var(--text-secondary);
+}
+
+/* =========================
+   MODO LISTA / GRADE
+========================= */
+
+.view-options {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    padding: 3px;
+
+    border: 1px solid var(--border);
+    border-radius: 5px;
+
+    background: var(--surface);
+}
+
+.view-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 28px;
+    height: 28px;
+
+    background: transparent;
+    color: var(--text-secondary);
+
+    border: none;
+    border-radius: 4px;
+}
+
+.view-button:hover {
+    background: var(--surface-hover);
+}
+
+.view-button.active {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+/* =========================
+   GRUPOS - GRADE COMPACTA
+========================= */
+
+.groups {
+    width: 100%;
+}
+
+/* Largura mínima de cada grupo: 180px */
+
+.groups.grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fill, minmax(180px, 1fr));
+
+    gap: 8px;
+
+    align-items: start;
+}
+
+/* =========================
+   GRUPOS - MODO LISTA
+========================= */
+
+.groups.list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.groups.list .group {
+    width: 100%;
+}
+
+/* =========================
+   CARD DO GRUPO
+========================= */
+
+.group {
+    width: 100%;
+    min-width: 0;
+
+    padding: 8px;
+
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    background: var(--surface);
+}
+
+.group-header {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+
+    min-width: 0;
+    margin-bottom: 5px;
+}
+
+.group-header .icon-button {
+    width: 22px;
+    height: 22px;
+}
+
+.group-header .icon-button svg {
+    width: 15px;
+    height: 15px;
+}
+
+.group-title {
+    flex: 1;
+
+    width: 0;
+    min-width: 0;
+
+    padding: 3px 0;
+
+    background: transparent;
+    color: var(--text);
+
+    border: none;
+    outline: none;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.group-title:focus {
+    background: var(--surface-hover);
+    border-radius: 3px;
+}
+
+.group-header small {
+    flex-shrink: 0;
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+
+/* =========================
+   PROGRESSO DO GRUPO
+========================= */
+
+.group-progress {
+    height: 3px;
+    width: 100%;
+
+    background: var(--border);
+    border-radius: 5px;
+
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+/* =========================
+   LISTA DE TAREFAS
+========================= */
+
+.tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.task {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    min-width: 0;
+    min-height: 23px;
+
+    padding: 1px 2px;
+
+    border-radius: 3px;
+}
+
+.task:hover {
+    background: var(--surface-hover);
+}
+
+/* =========================
+   CHECKBOX
+========================= */
+
+.task input[type="checkbox"] {
+    width: 12px;
+    height: 12px;
+
+    flex-shrink: 0;
+
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+/* =========================
+   TÍTULO DA TAREFA
+========================= */
+
+.task-title {
+    flex: 1;
+
+    width: 0;
+    min-width: 0;
+
+    padding: 2px 0;
+
+    border: none;
+    outline: none;
+
+    background: transparent;
+    color: var(--text);
+
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.task-title.completed {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+}
+
+/* =========================
+   EXCLUIR TAREFA
+========================= */
+
+.task .delete {
+    width: 18px;
+    height: 18px;
+
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.task:hover .delete,
+.task:focus-within .delete {
+    opacity: 1;
+}
+
+.task .delete svg {
+    width: 12px;
+    height: 12px;
+}
+
+/* =========================
+   ADICIONAR TAREFA
+========================= */
+
+.add-task {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    width: 100%;
+
+    margin-top: 5px;
+    padding: 5px 2px;
+
+    background: transparent;
+    color: var(--text-secondary);
+
+    border: none;
+    border-radius: 4px;
+
+    text-align: left;
+    font-size: 11px;
+}
+
+.add-task svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}
+
+.add-task:hover {
+    color: var(--primary);
+    background: var(--surface-hover);
+}
+
+/* =========================
+   FORMULÁRIO DE TAREFA
+========================= */
+
+.task-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+
+    margin-top: 6px;
+}
+
+.task-textarea {
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 65px;
+
+    padding: 6px;
+
+    background: var(--surface-secondary);
+    color: var(--text);
+
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    outline: none;
+
+    font-size: 12px;
+    line-height: 18px;
+
+    resize: vertical;
+}
+
+.task-textarea:focus {
+    border-color: var(--primary);
+}
+
+.task-form .primary-button {
+    padding: 5px 9px;
+}
+
+/* =========================
+   BOTÃO NOVO GRUPO
+========================= */
+
+.new-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    width: 100%;
+    min-height: 65px;
+
+    padding: 12px;
+
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+
+    background: transparent;
+    color: var(--text-secondary);
+
+    font-size: 12px;
+}
+
+.new-group svg {
+    width: 18px;
+    height: 18px;
+}
+
+.new-group:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+/* =========================
+   MODAL
+========================= */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 16px;
+
+    background: rgba(0, 0, 0, 0.5);
+
+    z-index: 9999;
+}
+
+.modal {
+    position: relative;
+
+    width: 100%;
+    max-width: 420px;
+
+    padding: 20px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    box-shadow: 0 12px 40px var(--shadow);
+
+    pointer-events: auto;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 18px;
+}
+
+.modal-header h2 {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.modal-input {
+    display: block;
+
+    width: 100%;
+
+    padding: 11px;
+
+    background: var(--background);
+    color: var(--text);
+
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    outline: none;
+
+    font-size: 14px;
+}
+
+.modal-input:focus {
+    border-color: var(--primary);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    margin-top: 18px;
+}
+
+/* =========================
+   RESPONSIVIDADE - TABLET
+========================= */
+
+@media (max-width: 768px) {
+
+    .container {
+        padding: 16px;
+    }
+
+    .header {
+        padding: 0 16px;
+    }
+
+    .page-header h1 {
+        font-size: 24px;
+    }
+
+    .groups.grid {
+        grid-template-columns:
+            repeat(auto-fill, minmax(170px, 1fr));
+
+        gap: 8px;
+    }
+
+    .toolbar {
+        flex-wrap: wrap;
+    }
+
+    .search {
+        flex-basis: 100%;
+    }
+}
+
+/* =========================
+   RESPONSIVIDADE - CELULAR
+========================= */
+
+@media (max-width: 480px) {
+
+    .container {
+        padding: 12px;
+    }
+
+    .header {
+        padding: 0 12px;
+    }
+
+    .page-header h1 {
+        font-size: 21px;
+    }
+
+    .page-header .primary-button {
+        font-size: 11px;
+        padding: 7px 9px;
+    }
+
+    .groups.grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 6px;
+    }
+
+    .group {
+        padding: 6px;
+    }
+
+    .group-title {
+        font-size: 12px;
+    }
+
+    .task-title {
+        font-size: 11px;
+    }
+
+    .task {
+        gap: 3px;
+    }
+
+    .task .delete {
+        opacity: 1;
+    }
+
+    .description {
+        font-size: 12px;
+    }
+
+    .modal {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 360px) {
+
+    .groups.grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Exibir botão de excluir em telas touch */
+
+@media (hover: none) {
+
+    .task .delete {
+        opacity: 1;
+    }
+}

@@ -1,0 +1,28 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Banco de dados
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# React
+node_modules/
+dist/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
