@@ -1,53 +1,38 @@
-import sqlite3
-from pathlib import Path
+import os
 
-DATABASE = Path(__file__).parent / "DBsqlite.db"
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
+load_dotenv()
 
-def get_connection():
-    connection = sqlite3.connect(DATABASE)
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-    connection.row_factory = sqlite3.Row
-
-    connection.execute("PRAGMA foreign_keys = ON")
-
-    return connection
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL não configurada")
 
 
-def create_tables():
-    connection = get_connection()
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True
+)
+
+
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False
+)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def get_db():
+    db = SessionLocal()
 
     try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS groups (
-                id TEXT PRIMARY KEY,
-                title TEXT NOT NULL,
-                expanded BOOLEAN NOT NULL DEFAULT TRUE
-            )
-        """)
-
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS tasks (
-                id TEXT PRIMARY KEY,
-                group_id TEXT NOT NULL,
-                title TEXT NOT NULL,
-                completed BOOLEAN NOT NULL DEFAULT FALSE,
-
-                FOREIGN KEY (group_id)
-                    REFERENCES groups(id)
-                    ON DELETE CASCADE
-            )
-        """)
-
-        connection.commit()
-
-        print("Banco de dados criado com sucesso!")
-
+        yield db
     finally:
-        connection.close()
-
-
-if __name__ == "__main__":
-    create_tables()
+        db.close()

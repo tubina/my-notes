@@ -1,4 +1,11 @@
 import { useState, useEffect, useRef } from "react";
+import {
+    getGroups, createGroup, updateGroup, deleteGroup as removeGroup,
+    createTask, updateTask, deleteTask as removeTask
+} from "./services/api";
+import type { Group } from "./services/api";
+
+import { useAuth } from "./contexts/AuthContext";
 
 import {
     Plus,
@@ -11,32 +18,23 @@ import {
     BookOpen,
     X,
     LayoutGrid,
-    List
+    List,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Folder,
+    LogOut
 } from "lucide-react";
 
-import "./index.css";
-
-interface Task {
-    id: string;
-    title: string;
-    completed: boolean;
-}
-
-interface Group {
-    id: string;
-    title: string;
-    expanded: boolean;
-    tasks: Task[];
-}
-
-const API = "http://127.0.0.1:8000/groups";
+import "./index.css"; 
 
 export default function App() {
     const [groups, setGroups] = useState<Group[]>([]);
     const [loaded, setLoaded] = useState(false);
     const [status, setStatus] = useState("Carregando...");
     const queue = useRef<Promise<void>>(Promise.resolve());
-    const lastSaved = useRef("");
+    const creating = useRef(false);
+
+    const { user, logout } = useAuth();
 
     const [viewMode, setViewMode] = useState<"grid" | "list">(() =>
         localStorage.getItem("viewMode") === "list" ? "list" : "grid"
@@ -46,6 +44,19 @@ export default function App() {
         localStorage.setItem("viewMode", viewMode);
     }, [viewMode]);
 
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
+    const [scrollTarget, setScrollTarget] = useState<string | null>(null);
+    const groupRefs = useRef<Record<string, HTMLElement | null>>({});
+
+    useEffect(() => {
+        if (!scrollTarget) return;
+        groupRefs.current[scrollTarget]?.scrollIntoView({
+            behavior: "smooth", block: "nearest"
+        });
+        setScrollTarget(null);
+    }, [scrollTarget]);
+
     const [dark, setDark] = useState(false);
     const [search, setSearch] = useState("");
     const [modal, setModal] = useState(false);
@@ -54,188 +65,137 @@ export default function App() {
     const [newTask, setNewTask] = useState("");
 
     useEffect(() => {
-        const controller = new AbortController();
-        fetch(API, { signal: controller.signal })
-            .then(response => {
-                if (!response.ok) throw new Error("Erro ao carregar");
-                return response.json();
-            })
-            .then((data: Group[]) => {
-                lastSaved.current = JSON.stringify(data);
-                setGroups(data);
-                setLoaded(true);
-                setStatus("Salvo no SQLite");
-            })
-            .catch(error => {
-                if (!controller.signal.aborted) setStatus(String(error));
-            });
-        return () => controller.abort();
+        let active = true;
+        getGroups().then(data => {
+            if (!active) return;
+            setGroups(data);
+            setLoaded(true);
+            setStatus("Salvo no PostgreSQL");
+        }).catch(error => {
+            if (active) setStatus(String(error));
+        });
+        return () => { active = false; };
     }, []);
 
     useEffect(() => {
-        if (!loaded) return;
-        const body = JSON.stringify(groups);
-        if (body === lastSaved.current) return;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+    }, [dark]);
+
+    // Serializa as escritas para evitar requisições fora de ordem.
+    function save(action: () => Promise<void>) {
         setStatus("Salvando...");
         queue.current = queue.current.then(async () => {
             try {
-                const response = await fetch(API, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body
-                });
-                if (!response.ok) throw new Error("Erro ao salvar");
-                setStatus("Salvo no SQLite");
-            } catch {
-                setStatus("Erro ao salvar. Verifique o backend.");
+                await action();
+                setStatus("Salvo no PostgreSQL");
+            } catch (error) {
+                console.error(error);
+                setStatus("Erro ao salvar. Recarregue para conferir os dados.");
             }
         });
-        lastSaved.current = body;
-    }, [groups, loaded]);
-
-    useEffect(() => {
-        document.documentElement.dataset.theme =
-            dark ? "dark" : "light";
-    }, [dark]);
+    }
 
     function addGroup() {
-        if (!newTitle.trim()) return;
-
-        setGroups(previous => [
-            ...previous,
-            {
-                id: crypto.randomUUID(),
-                title: newTitle.trim(),
-                expanded: true,
-                tasks: []
+        const title = newTitle.trim();
+        if (!title || creating.current) return;
+        creating.current = true;
+        save(async () => {
+            try {
+                const group = await createGroup({
+                    id: crypto.randomUUID(), title, expanded: true
+                });
+                setGroups(previous => [...previous, group]);
+                setNewTitle("");
+                setSearch("");
+                setModal(false);
+            } finally {
+                creating.current = false;
             }
-        ]);
-
-        setNewTitle("");
-        setSearch("");
-        setModal(false);
+        });
     }
 
     function deleteGroup(id: string) {
         if (!window.confirm("Excluir este título?")) return;
-
-        setGroups(previous =>
-            previous.filter(group => group.id !== id)
-        );
+        save(async () => {
+            await removeGroup(id);
+            setGroups(previous => previous.filter(group => group.id !== id));
+        });
     }
 
     function toggleGroup(id: string) {
-        setGroups(previous =>
-            previous.map(group =>
-                group.id === id
-                    ? { ...group, expanded: !group.expanded }
-                    : group
-            )
-        );
+        const group = groups.find(group => group.id === id);
+        if (!group) return;
+        const expanded = !group.expanded;
+        setGroups(previous => previous.map(g => g.id === id ? { ...g, expanded } : g));
+        save(async () => { await updateGroup(id, { expanded }); });
+    }
+
+    function selectGroup(id: string) {
+        const group = groups.find(group => group.id === id);
+        if (!group) return;
+        setSearch("");
+        setSelectedGroup(id);
+        toggleGroup(id);
+        if (!group.expanded) setScrollTarget(id);
     }
 
     function renameGroup(id: string, title: string) {
-        setGroups(previous =>
-            previous.map(group =>
-                group.id === id
-                    ? { ...group, title }
-                    : group
-            )
-        );
+        setGroups(previous => previous.map(g => g.id === id ? { ...g, title } : g));
     }
 
     function addTask(groupId: string) {
-
-    const newTasks: Task[] = newTask
-        .split(/\r?\n/)
-        .map(line =>
-            line
-                .trim()
-                .replace(/^([-*•]\s*|\d+[.)]\s+)/, "")
-                .replace(/^\[[ xX]\]\s*/, "")
-                .trim()
-        )
-        .filter(line => line.length > 0)
-        .map(title => ({
-            id: crypto.randomUUID(),
-            title: title,
-            completed: false
-        }));
-
-    if (newTasks.length === 0) return;
-
-    setGroups(previous =>
-        previous.map(group =>
-            group.id === groupId
-                ? {
-                    ...group,
-                    tasks: [
-                        ...group.tasks,
-                        ...newTasks
-                    ]
+        const titles = newTask.split(/\r?\n/)
+            .map(line => line.trim().replace(/^([-*•]\s*|\d+[.)]\s+)/, "")
+                .replace(/^\[[ xX]\]\s*/, "").trim())
+            .filter(Boolean);
+        if (!titles.length || creating.current) return;
+        creating.current = true;
+        save(async () => {
+            try {
+                for (let i = 0; i < titles.length; i++) {
+                    const task = await createTask(groupId, {
+                        id: crypto.randomUUID(), title: titles[i], completed: false
+                    });
+                    setGroups(previous => previous.map(g => g.id === groupId
+                        ? { ...g, tasks: [...g.tasks, task] } : g));
+                    setNewTask(titles.slice(i + 1).join("\n"));
                 }
-                : group
-        )
-    );
-
-    setNewTask("");
-    setAddingTask(null);
-}
-
-    function toggleTask(groupId: string, taskId: string) {
-        setGroups(previous =>
-            previous.map(group =>
-                group.id === groupId
-                    ? {
-                        ...group,
-                        tasks: group.tasks.map(task =>
-                            task.id === taskId
-                                ? {
-                                    ...task,
-                                    completed: !task.completed
-                                }
-                                : task
-                        )
-                    }
-                    : group
-            )
-        );
+                setAddingTask(null);
+            } finally {
+                creating.current = false;
+            }
+        });
     }
 
-    function renameTask(
-        groupId: string,
-        taskId: string,
-        title: string
-    ) {
-        setGroups(previous =>
-            previous.map(group =>
-                group.id === groupId
-                    ? {
-                        ...group,
-                        tasks: group.tasks.map(task =>
-                            task.id === taskId
-                                ? { ...task, title }
-                                : task
-                        )
-                    }
-                    : group
-            )
-        );
+    function toggleTask(groupId: string, taskId: string) {
+        const task = groups.find(g => g.id === groupId)?.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const completed = !task.completed;
+        setGroups(previous => previous.map(g => g.id === groupId
+            ? { ...g, tasks: g.tasks.map(t => t.id === taskId ? { ...t, completed } : t) } : g));
+        save(async () => { await updateTask(taskId, { completed }); });
+    }
+
+    function renameTask(groupId: string, taskId: string, title: string) {
+        setGroups(previous => previous.map(g => g.id === groupId
+            ? { ...g, tasks: g.tasks.map(t => t.id === taskId ? { ...t, title } : t) } : g));
     }
 
     function deleteTask(groupId: string, taskId: string) {
-        setGroups(previous =>
-            previous.map(group =>
-                group.id === groupId
-                    ? {
-                        ...group,
-                        tasks: group.tasks.filter(
-                            task => task.id !== taskId
-                        )
-                    }
-                    : group
-            )
-        );
+        save(async () => {
+            await removeTask(taskId);
+            setGroups(previous => previous.map(g => g.id === groupId
+                ? { ...g, tasks: g.tasks.filter(t => t.id !== taskId) } : g));
+        });
+    }
+
+    function toggleAllGroups() {
+        const expanded = !groups.every(g => g.expanded);
+        const ids = groups.map(g => g.id);
+        setGroups(previous => previous.map(g => ({ ...g, expanded })));
+        save(async () => {
+            for (const id of ids) await updateGroup(id, { expanded });
+        });
     }
 
     const total = groups.flatMap(group => group.tasks).length;
@@ -265,20 +225,69 @@ export default function App() {
             <header className="header">
 
                 <div className="logo">
+                    <button type="button" className="icon-button"
+                        onClick={() => setSidebarOpen(open => !open)}
+                        aria-label="Alternar barra lateral"
+                        aria-expanded={sidebarOpen}>
+                        {sidebarOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
+                    </button>
                     <BookOpen size={22} />
                     <strong>My Workspace</strong>
                 </div>
 
-                <button
-                    className="icon-button"
-                    onClick={() => setDark(!dark)}
-                    aria-label="Alterar tema"
-                >
-                    {dark ? <Sun /> : <Moon />}
-                </button>
+                <div className="header-actions"> 
+
+                    <div className="user-actions">
+
+                        <span className="user-name">
+                            Olá, {user?.name}
+                        </span>
+
+                        <button className="logout-button" onClick={logout}>
+                            <LogOut size={16} />
+                            Sair
+                        </button>
+
+                    </div>
+
+                    <button
+                        className="icon-button"
+                        onClick={() => setDark(!dark)}
+                        aria-label="Alterar tema"
+                    >
+                        {dark ? <Sun size={18} /> : <Moon size={18} />}
+                    </button>
+
+                </div>
+
+                
 
             </header>
 
+            <div className="workspace-layout">
+                {sidebarOpen && (
+                    <aside className="sidebar">
+                        <div className="sidebar-header">
+                            <span>MEUS GRUPOS</span>
+                            <button type="button" className="icon-button"
+                                disabled={!loaded} onClick={() => setModal(true)}
+                                aria-label="Novo grupo"><Plus size={16} /></button>
+                        </div>
+                        <nav className="sidebar-groups" aria-label="Meus grupos">
+                            {groups.map(group => (
+                                <button type="button" key={group.id}
+                                    className={`sidebar-group ${selectedGroup === group.id ? "active" : ""}`}
+                                    aria-expanded={group.expanded}
+                                    onClick={() => selectGroup(group.id)}>
+                                    {group.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                    <Folder size={16} />
+                                    <span>{group.title}</span>
+                                    <small>{group.tasks.length}</small>
+                                </button>
+                            ))}
+                        </nav>
+                    </aside>
+                )}
             <main className="container">
 
                 <div className="breadcrumb">
@@ -353,18 +362,7 @@ export default function App() {
 
                     <button
                         className="secondary-button"
-                        onClick={() => {
-                            setGroups(previous => {
-                                const expand = !previous.every(
-                                    group => group.expanded
-                                );
-
-                                return previous.map(group => ({
-                                    ...group,
-                                    expanded: expand
-                                }));
-                            });
-                        }}
+                        onClick={toggleAllGroups}
                     >
                         {groups.every(group => group.expanded)
                             ? "Recolher tudo"
@@ -395,8 +393,9 @@ export default function App() {
                         return (
 
                             <section
-                                className="group"
+                                className={`group ${selectedGroup === group.id ? "selected-group" : ""}`}
                                 key={group.id}
+                                ref={element => { groupRefs.current[group.id] = element; }}
                             >
 
                                 <div className="group-header">
@@ -415,6 +414,10 @@ export default function App() {
                                     <input
                                         className="group-title"
                                         value={group.title}
+                                        onBlur={e => {
+                                            const title = e.currentTarget.value;
+                                            save(async () => { await updateGroup(group.id, { title }); });
+                                        }}
                                         onChange={e =>
                                             renameGroup(group.id, e.target.value)
                                         }
@@ -474,6 +477,10 @@ export default function App() {
                                                         }`
                                                     }
                                                     value={task.title}
+                                                    onBlur={e => {
+                                                        const title = e.currentTarget.value;
+                                                        save(async () => { await updateTask(task.id, { title }); });
+                                                    }}
                                                     onChange={e =>
                                                         renameTask(
                                                             group.id,
@@ -578,6 +585,7 @@ export default function App() {
                 </div>
 
             </main>
+            </div>
 
             {modal && (
 
