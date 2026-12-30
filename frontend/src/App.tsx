@@ -198,16 +198,6 @@ export default function App() {
         });
     }
 
-    const total = groups.flatMap(group => group.tasks).length;
-
-    const completed = groups
-        .flatMap(group => group.tasks)
-        .filter(task => task.completed).length;
-
-    const progress = total
-        ? Math.round(completed / total * 100)
-        : 0;
-
     const term = search.trim().toLowerCase();
 
     const filteredGroups = groups.filter(group =>
@@ -293,8 +283,7 @@ export default function App() {
                 <div className="breadcrumb">
                     Workspace / Meus estudos
                 </div>
-
-                <div className="page-emoji">📚</div>
+ 
 
                 <div className="page-header">
 
@@ -310,30 +299,8 @@ export default function App() {
                     </button>
 
                 </div>
-
-                <p className="description">
-                    Organize seus conhecimentos e acompanhe seu progresso.
-                </p>
-
-                <div className="progress-card">
-
-                    <div className="progress-header">
-                        <span>Progresso geral</span>
-                        <strong>{progress}%</strong>
-                    </div>
-
-                    <div className="progress-track">
-                        <div
-                            className="progress-fill"
-                            style={{ width: `${progress}%` }}
-                        />
-                    </div>
-
-                    <small>
-                        {completed} de {total} tarefas concluídas
-                    </small>
-
-                </div>
+ 
+                 
 
                 <p className="save-status" role="status">{status}</p>
 
@@ -378,10 +345,6 @@ export default function App() {
                         const done = group.tasks.filter(
                             task => task.completed
                         ).length;
-
-                        const percentage = group.tasks.length
-                            ? done / group.tasks.length * 100
-                            : 0;
 
                         const visibleTasks =
                             group.title.toLowerCase().includes(term)
@@ -434,15 +397,6 @@ export default function App() {
                                     >
                                         <Trash2 size={16} />
                                     </button>
-
-                                </div>
-
-                                <div className="group-progress">
-
-                                    <div
-                                        className="progress-fill"
-                                        style={{ width: `${percentage}%` }}
-                                    />
 
                                 </div>
 

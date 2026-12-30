@@ -166,11 +166,7 @@ button {
     color: var(--text-secondary);
     margin-bottom: 18px;
 }
-
-.page-emoji {
-    font-size: 36px;
-    margin-bottom: 8px;
-}
+ 
 
 .page-header {
     display: flex;
@@ -184,12 +180,7 @@ button {
     font-size: 30px;
     font-weight: 700;
 }
-
-.description {
-    color: var(--text-secondary);
-    font-size: 13px;
-    margin-bottom: 20px;
-}
+ 
 
 /* =========================
    BOTÃ•ES
@@ -287,38 +278,8 @@ button {
     margin-bottom: 8px;
 }
 
-.progress-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    font-size: 13px;
-    margin-bottom: 8px;
-}
-
-.progress-track {
-    width: 100%;
-    height: 6px;
-
-    border-radius: 10px;
-    background: var(--border);
-
-    overflow: hidden;
-    margin-bottom: 8px;
-}
-
-.progress-fill {
-    height: 100%;
-    background: var(--progress);
-    border-radius: 10px;
-    transition: width 0.25s ease;
-}
-
-.progress-card small {
-    font-size: 11px;
-    color: var(--text-secondary);
-}
-
+ 
+ 
 .save-status {
     font-size: 11px;
     color: var(--text-secondary);
@@ -347,10 +308,7 @@ button {
 
     padding: 7px 10px;
 
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 5px;
-
+    background: var(--surface); 
     color: var(--text-secondary);
 }
 
@@ -893,10 +851,7 @@ button {
         opacity: 1;
     }
 
-    .description {
-        font-size: 12px;
-    }
-
+  
     .modal {
         padding: 16px;
     }
