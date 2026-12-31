@@ -27,6 +27,15 @@ import {
 
 import "./index.css"; 
 
+const groupColors = [
+    "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/30",
+    "border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/30",
+    "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30",
+    "border-violet-200 bg-violet-50 dark:border-violet-900 dark:bg-violet-950/30",
+    "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30",
+    "border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900",
+];
+
 export default function App() {
     const [groups, setGroups] = useState<Group[]>([]);
     const [loaded, setLoaded] = useState(false);
@@ -44,7 +53,7 @@ export default function App() {
         localStorage.setItem("viewMode", viewMode);
     }, [viewMode]);
 
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 768px)").matches);
     const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
     const [scrollTarget, setScrollTarget] = useState<string | null>(null);
     const groupRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -57,7 +66,9 @@ export default function App() {
         setScrollTarget(null);
     }, [scrollTarget]);
 
-    const [dark, setDark] = useState(false);
+    const [dark, setDark] = useState<boolean>(() => {
+        return localStorage.getItem("dark") === "true";
+    });
     const [search, setSearch] = useState("");
     const [modal, setModal] = useState(false);
     const [newTitle, setNewTitle] = useState("");
@@ -79,6 +90,8 @@ export default function App() {
 
     useEffect(() => {
         document.documentElement.dataset.theme = dark ? "dark" : "light";
+
+        localStorage.setItem("dark", String(dark));
     }, [dark]);
 
     // Serializa as escritas para evitar requisições fora de ordem.
@@ -210,12 +223,12 @@ export default function App() {
     
 
     return (
-        <div className="app">
+        <div className="min-h-screen bg-zinc-50 text-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
 
-            <header className="header">
+            <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900 sm:px-5">
 
-                <div className="logo">
-                    <button type="button" className="icon-button"
+                <div className="flex items-center gap-2 text-sm font-semibold sm:text-base">
+                    <button type="button" className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-500"
                         onClick={() => setSidebarOpen(open => !open)}
                         aria-label="Alternar barra lateral"
                         aria-expanded={sidebarOpen}>
@@ -225,15 +238,15 @@ export default function App() {
                     <strong>My Workspace</strong>
                 </div>
 
-                <div className="header-actions"> 
+                <div className="flex items-center gap-2"> 
 
-                    <div className="user-actions">
+                    <div className="flex items-center gap-3">
 
-                        <span className="user-name">
+                        <span className="hidden max-w-40 truncate text-sm text-zinc-500 dark:text-zinc-400 sm:block">
                             Olá, {user?.name}
                         </span>
 
-                        <button className="logout-button" onClick={logout}>
+                        <button className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1.5 text-sm hover:bg-zinc-500/10" onClick={logout}>
                             <LogOut size={16} />
                             Sair
                         </button>
@@ -241,7 +254,7 @@ export default function App() {
                     </div>
 
                     <button
-                        className="icon-button"
+                        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-500"
                         onClick={() => setDark(!dark)}
                         aria-label="Alterar tema"
                     >
@@ -254,43 +267,117 @@ export default function App() {
 
             </header>
 
-            <div className="workspace-layout">
+            <div className="flex min-h-[calc(100vh-56px)] items-start">
                 {sidebarOpen && (
-                    <aside className="sidebar">
-                        <div className="sidebar-header">
+                    <aside className="fixed inset-y-14 left-0 z-20 w-60 overflow-y-auto border-r border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-800 dark:bg-zinc-900 md:sticky md:top-14 md:h-[calc(100vh-56px)] md:shrink-0 md:shadow-none">
+                        <div className="mb-2 flex items-center justify-between px-2 text-xs font-semibold tracking-wide text-zinc-500">
                             <span>MEUS GRUPOS</span>
-                            <button type="button" className="icon-button"
+                            <button type="button" className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-500"
                                 disabled={!loaded} onClick={() => setModal(true)}
                                 aria-label="Novo grupo"><Plus size={16} /></button>
                         </div>
-                        <nav className="sidebar-groups" aria-label="Meus grupos">
+                        <nav className="flex flex-col gap-0.5" aria-label="Meus grupos">
+
                             {groups.map(group => (
-                                <button type="button" key={group.id}
-                                    className={`sidebar-group ${selectedGroup === group.id ? "active" : ""}`}
-                                    aria-expanded={group.expanded}
-                                    onClick={() => selectGroup(group.id)}>
-                                    {group.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                    <Folder size={16} />
-                                    <span>{group.title}</span>
-                                    <small>{group.tasks.length}</small>
-                                </button>
+
+                                <div key={group.id} className="min-w-0">
+
+                                    <button
+                                        type="button"
+                                        className={`flex w-full items-center gap-2 rounded-md
+                                            px-2 py-2 text-left text-sm hover:bg-zinc-500/10
+                                            ${selectedGroup === group.id
+                                                ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                                                : ""
+                                            }`}
+                                        aria-expanded={group.expanded}
+                                        onClick={() => selectGroup(group.id)}
+                                    >
+
+                                        {group.expanded
+                                            ? <ChevronDown size={14} className="shrink-0" />
+                                            : <ChevronRight size={14} className="shrink-0" />
+                                        }
+
+                                        <Folder size={16} className="shrink-0" />
+
+                                        <span className="min-w-0 flex-1 truncate">
+                                            {group.title}
+                                        </span>
+
+                                        <small className="shrink-0 text-xs text-zinc-500">
+                                            {group.tasks.length}
+                                        </small>
+
+                                    </button>
+
+                                    {group.expanded && (
+
+                                        <div className="ml-4 flex flex-col gap-0.5
+                                            border-l border-zinc-200 pl-3 dark:border-zinc-700">
+
+                                            {group.tasks.length === 0 && (
+                                                <span className="px-2 py-1 text-xs text-zinc-500">
+                                                    Nenhuma tarefa
+                                                </span>
+                                            )}
+
+                                            {group.tasks.map(task => (
+
+                                                <label
+                                                    key={task.id}
+                                                    className="flex min-w-0 cursor-pointer
+                                                        items-start gap-2 rounded px-2 py-1
+                                                        text-xs hover:bg-zinc-500/10"
+                                                >
+
+                                                    <input
+                                                        type="checkbox"
+                                                        className="mt-0.5 size-3 shrink-0
+                                                            cursor-pointer accent-blue-600"
+                                                        checked={task.completed}
+                                                        onChange={() =>
+                                                            toggleTask(group.id, task.id)
+                                                        }
+                                                    />
+
+                                                    <span className={`min-w-0 break-words
+                                                        ${task.completed
+                                                            ? "line-through opacity-50"
+                                                            : ""
+                                                        }`}
+                                                    >
+                                                        {task.title}
+                                                    </span>
+
+                                                </label>
+
+                                            ))}
+
+                                        </div>
+
+                                    )}
+
+                                </div>
+
                             ))}
+
                         </nav>
                     </aside>
                 )}
-            <main className="container">
+            <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
 
-                <div className="breadcrumb">
+                <div className="mb-3 text-xs text-zinc-500">
                     Workspace / Meus estudos
                 </div>
  
 
-                <div className="page-header">
+                <div className="flex flex-wrap items-center justify-between gap-3 [&>h1]:text-2xl [&>h1]:font-bold sm:[&>h1]:text-3xl">
 
                     <h1>Meus estudos</h1>
 
                     <button
-                        className="primary-button"
+                        className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-500"
                         disabled={!loaded}
                         onClick={() => setModal(true)}
                     >
@@ -302,11 +389,11 @@ export default function App() {
  
                  
 
-                <p className="save-status" role="status">{status}</p>
+                <p className="mt-2 mb-5 text-xs text-zinc-500 dark:text-zinc-400" role="status">{status}</p>
 
-                <div className="toolbar">
+                <div className="mb-5 flex flex-wrap items-center gap-2">
 
-                    <div className="search">
+                    <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 [&>input]:min-w-0 [&>input]:w-full [&>input]:bg-transparent [&>input]:text-sm [&>input]:outline-none dark:[&>input]:text-zinc-100">
 
                         <Search size={18} />
 
@@ -318,17 +405,17 @@ export default function App() {
 
                     </div>
 
-                    <div className="view-options" aria-label="Visualização">
-                        <button type="button" className={`view-button ${viewMode === "grid" ? "active" : ""}`} onClick={() => setViewMode("grid")} aria-label="Grade" aria-pressed={viewMode === "grid"} title="Grade">
+                    <div className="flex items-center gap-1 rounded-lg border border-zinc-200 p-1 dark:border-zinc-700" aria-label="Visualização">
+                        <button type="button" className={`inline-flex size-8 cursor-pointer items-center justify-center rounded-md hover:bg-zinc-500/10 ${viewMode === "grid" ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300" : "text-zinc-500"}`} onClick={() => setViewMode("grid")} aria-label="Grade" aria-pressed={viewMode === "grid"} title="Grade">
                             <LayoutGrid size={17} />
                         </button>
-                        <button type="button" className={`view-button ${viewMode === "list" ? "active" : ""}`} onClick={() => setViewMode("list")} aria-label="Lista" aria-pressed={viewMode === "list"} title="Lista">
+                        <button type="button" className={`inline-flex size-8 cursor-pointer items-center justify-center rounded-md hover:bg-zinc-500/10 ${viewMode === "list" ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300" : "text-zinc-500"}`} onClick={() => setViewMode("list")} aria-label="Lista" aria-pressed={viewMode === "list"} title="Lista">
                             <List size={17} />
                         </button>
                     </div>
 
                     <button
-                        className="secondary-button"
+                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-zinc-200 px-3 py-2 text-sm hover:bg-zinc-500/10 dark:border-zinc-700"
                         onClick={toggleAllGroups}
                     >
                         {groups.every(group => group.expanded)
@@ -338,9 +425,10 @@ export default function App() {
 
                 </div>
 
-                <div className={`groups ${viewMode}`}>
+                <div className={`grid items-start gap-3 ${viewMode === "grid" ? "grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))]" : "grid-cols-1"}`}>
 
                     {filteredGroups.map(group => {
+                        const color = groupColors[groups.indexOf(group) % groupColors.length];
 
                         const done = group.tasks.filter(
                             task => task.completed
@@ -356,15 +444,15 @@ export default function App() {
                         return (
 
                             <section
-                                className={`group ${selectedGroup === group.id ? "selected-group" : ""}`}
+                                className={`min-w-0 self-start overflow-hidden rounded-xl border shadow-sm ${color} ${selectedGroup === group.id ? "ring-2 ring-blue-400" : ""}`}
                                 key={group.id}
                                 ref={element => { groupRefs.current[group.id] = element; }}
                             >
 
-                                <div className="group-header">
+                                <div className="flex items-center gap-1 px-2 py-2 [&>small]:shrink-0 [&>small]:text-xs [&>small]:text-zinc-500 dark:[&>small]:text-zinc-400">
 
                                     <button
-                                        className="icon-button"
+                                        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-500"
                                         onClick={() => toggleGroup(group.id)}
                                         aria-expanded={group.expanded}
                                         aria-label="Expandir ou recolher"
@@ -375,7 +463,7 @@ export default function App() {
                                     </button>
 
                                     <input
-                                        className="group-title"
+                                        className="min-w-0 flex-1 rounded bg-transparent px-1 py-1 text-sm font-semibold outline-none focus:ring-1 focus:ring-blue-400"
                                         value={group.title}
                                         onBlur={e => {
                                             const title = e.currentTarget.value;
@@ -391,7 +479,7 @@ export default function App() {
                                     </small>
 
                                     <button
-                                        className="icon-button delete"
+                                        className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-400 hover:bg-red-500/10 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500"
                                         onClick={() => deleteGroup(group.id)}
                                         aria-label="Excluir título"
                                     >
@@ -402,12 +490,12 @@ export default function App() {
 
                                 {group.expanded && (
 
-                                    <div className="tasks">
+                                    <div className="flex flex-col gap-0.5 border-t border-zinc-500/10 px-2 py-2">
 
                                         {visibleTasks.map(task => (
 
                                             <div
-                                                className="task"
+                                                className="flex min-w-0 items-center gap-2 rounded px-1 hover:bg-zinc-500/5 [&>input[type=checkbox]]:size-4 [&>input[type=checkbox]]:shrink-0 [&>input[type=checkbox]]:cursor-pointer [&>input[type=checkbox]]:accent-blue-600"
                                                 key={task.id}
                                             >
 
@@ -424,9 +512,9 @@ export default function App() {
 
                                                 <input
                                                     className={
-                                                        `task-title ${
+                                                        `min-w-0 flex-1 rounded bg-transparent px-1 py-1 text-sm outline-none focus:ring-1 focus:ring-blue-400 ${
                                                             task.completed
-                                                                ? "completed"
+                                                                ? "line-through opacity-50"
                                                                 : ""
                                                         }`
                                                     }
@@ -445,7 +533,7 @@ export default function App() {
                                                 />
 
                                                 <button
-                                                    className="icon-button delete"
+                                                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-400 hover:bg-red-500/10 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500"
                                                     onClick={() =>
                                                         deleteTask(
                                                             group.id,
@@ -464,7 +552,7 @@ export default function App() {
                                         {addingTask === group.id ? (
 
                                             <form
-                                                className="task-form"
+                                                className="mt-2 flex flex-wrap items-start gap-2"
                                                 onSubmit={e => {
                                                     e.preventDefault();
                                                     addTask(group.id);
@@ -473,7 +561,7 @@ export default function App() {
 
                                                 <textarea
                                                     autoFocus
-                                                    className="task-textarea"
+                                                    className="w-full resize-y rounded-md border border-zinc-300 bg-white p-2 text-sm outline-none focus:ring-2 focus:ring-blue-400 dark:border-zinc-700 dark:bg-zinc-900"
                                                     placeholder="Digite uma tarefa ou cole uma lista..."
                                                     value={newTask}
                                                     rows={4}
@@ -483,7 +571,7 @@ export default function App() {
                                                 />
 
                                                 <button
-                                                    className="primary-button"
+                                                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-500"
                                                     type="submit"
                                                 >
                                                     <Plus size={16} />
@@ -491,7 +579,7 @@ export default function App() {
 
                                                 <button
                                                     type="button"
-                                                    className="icon-button"
+                                                    className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-500"
                                                     onClick={() => {
                                                         setAddingTask(null);
                                                         setNewTask("");
@@ -505,7 +593,7 @@ export default function App() {
                                         ) : (
 
                                             <button
-                                                className="add-task"
+                                                className="mt-1 flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-xs text-zinc-500 hover:bg-zinc-500/10 dark:text-zinc-400"
                                                 onClick={() => {
                                                     setAddingTask(group.id);
                                                     setNewTask("");
@@ -528,7 +616,7 @@ export default function App() {
                     })}
 
                     <button
-                        className="new-group"
+                        className="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 p-3 text-sm text-zinc-500 hover:bg-zinc-500/5 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400"
                         disabled={!loaded}
                         onClick={() => setModal(true)}
                     >
@@ -544,12 +632,12 @@ export default function App() {
             {modal && (
 
                 <div
-                    className="modal-overlay"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
                     onClick={() => setModal(false)}
                 >
 
                     <form
-                        className="modal"
+                        className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
                         onClick={e => e.stopPropagation()}
                         onSubmit={e => {
                             e.preventDefault();
@@ -557,13 +645,13 @@ export default function App() {
                         }}
                     >
 
-                        <div className="modal-header">
+                        <div className="mb-4 flex items-center justify-between [&>h2]:text-lg [&>h2]:font-semibold">
 
                             <h2>Novo título</h2>
 
                             <button
                                 type="button"
-                                className="icon-button"
+                                className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-500"
                                 onClick={() => setModal(false)}
                             >
                                 <X size={20} />
@@ -573,17 +661,17 @@ export default function App() {
 
                         <input
                             autoFocus
-                            className="modal-input"
+                            className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:border-zinc-700"
                             placeholder="Ex.: Machine Learning"
                             value={newTitle}
                             onChange={e => setNewTitle(e.target.value)}
                         />
 
-                        <div className="modal-actions">
+                        <div className="mt-5 flex justify-end gap-2">
 
                             <button
                                 type="button"
-                                className="secondary-button"
+                                className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-zinc-200 px-3 py-2 text-sm hover:bg-zinc-500/10 dark:border-zinc-700"
                                 onClick={() => setModal(false)}
                             >
                                 Cancelar
@@ -591,7 +679,7 @@ export default function App() {
 
                             <button
                                 type="submit"
-                                className="primary-button"
+                                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-500"
                                 disabled={!newTitle.trim()}
                             >
                                 Criar título
